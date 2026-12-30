@@ -7,7 +7,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "node build.js",
-    "lint": "standard --fix",
+    "lint": "eslint --fix && tsc --noEmit",
     "example": "npm run build && electron example.js"
   },
   "files": [
@@ -32,6 +32,13 @@
   },
   "homepage": "https://github.com/AgregoreWeb/electron-extended-WebExtensions#readme",
   "devDependencies": {
-    "electron": "^45.8.3"
+    "@eslint/eslintrc": "^2.1.4",
+    "@tsconfig/node20": "^20.1.8",
+    "@types/firefox-webext-browser": "^143.0.1",
+    "@types/node": "^25.0.3",
+    "electron": "^45.8.3",
+    "standard": "^17.1.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

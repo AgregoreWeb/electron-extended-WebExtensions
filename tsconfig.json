@@ -1,0 +1,24 @@
+{
+    "compilerOptions": {
+        "target": "es2022",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "checkJs": true,
+        "noImplicitAny": false,
+        "allowJs": true,
+        "noEmit": true,
+        "useUnknownInCatchVariables": false,
+        "lib": ["es2022", "dom", "dom.iterable"]
+    },
+    "extends": "@tsconfig/node20/tsconfig.json",
+    "include": [
+        "./*.js",
+        "./*.ts",
+        "./*.d.ts"
+    ],
+    "exclude": [
+        "node_modules",
+        "preloads.js",
+        "preloads-raw.js"
+    ]
+}
