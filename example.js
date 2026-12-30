@@ -40,10 +40,14 @@ async function run () {
     }
   }
 
+  /**
+   * @param {{ url?: string | undefined, openerTabId?: number }} opts
+   * @returns {import('electron').WebContents}
+   */
   function createWindow ({ url, openerTabId }) {
     const window = new BrowserWindow(browserPrefs)
 
-    window.loadURL(url)
+    window.loadURL(/** @type {string} */ (url))
 
     return window.webContents
   }
@@ -83,7 +87,7 @@ async function run () {
       const backgroundPage = await extensions.getBackgroundPage(extension.id)
       console.log({ backgroundPage })
 
-      const allItems = [...items, { type: 'separator' }, ...actions]
+      const allItems = /** @type {import('electron').MenuItemConstructorOptions[]} */ ([...items, { type: 'separator' }, ...actions])
 
       Menu.buildFromTemplate(allItems).popup()
     })

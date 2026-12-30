@@ -61,6 +61,10 @@ class WebNavigation extends EventEmitter {
     })
   }
 
+  /**
+   * @param {import('electron').WebFrameMain} frame
+   * @returns {ExtendedFrame}
+   */
   mainFrameToFrameData (frame) {
     const frameId = frame.routingId
     const parentFrameId = frame.parent ? frame.parent.routingId : -1
@@ -75,7 +79,12 @@ class WebNavigation extends EventEmitter {
 
   /* Invoked by extension APIs */
 
-  async getAllFrames ({ extensionId } = {}, { tabId } = {}) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {Partial<browser.webNavigation._GetAllFramesDetails>} [details]
+   * @returns {Promise<ExtendedFrameListEntry[]>}
+   */
+  async getAllFrames ({ extensionId }, { tabId } = {}) {
     const webContents = await this.tabs.getRaw(tabId)
     // TODO: Check for permissions?
     const allFrames = webContents.mainFrame.framesInSubtree
@@ -83,6 +92,11 @@ class WebNavigation extends EventEmitter {
     return allFrames.map((frame) => this.mainFrameToFrameData(frame))
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {FrameRequest} [details]
+   * @returns {Promise<ExtendedFrame>}
+   */
   async getFrame (invoker, { tabId, frameId } = {}) {
     const webContents = await this.tabs.getRaw(tabId)
 
@@ -96,37 +110,43 @@ class WebNavigation extends EventEmitter {
     }
   }
 
-  async onBeforeNavigate ({ extensionId } = {}, handler, filter = {}) {
+  /** @param {ExtensionInvoker} invoker */
+  async onBeforeNavigate ({ extensionId }, handler, filter = {}) {
     // TODO: Filter by URLs
     this.on('onBeforeNavigate', handler)
     return () => this.removeListener('onBeforeNavigate', handler)
   }
 
-  async onCommitted ({ extensionId } = {}, handler, filter = {}) {
+  /** @param {ExtensionInvoker} invoker */
+  async onCommitted ({ extensionId }, handler, filter = {}) {
     // TODO: Filter by URLs
     this.on('onCommitted', handler)
     return () => this.removeListener('onCommitted', handler)
   }
 
-  async onDOMContentLoaded ({ extensionId } = {}, handler, filter = {}) {
+  /** @param {ExtensionInvoker} invoker */
+  async onDOMContentLoaded ({ extensionId }, handler, filter = {}) {
     // TODO: Filter by URLs
     this.on('onDOMContentLoaded', handler)
     return () => this.removeListener('onDOMContentLoaded', handler)
   }
 
-  async onCompleted ({ extensionId } = {}, handler, filter = {}) {
+  /** @param {ExtensionInvoker} invoker */
+  async onCompleted ({ extensionId }, handler, filter = {}) {
     // TODO: Filter by URLs
     this.on('onCompleted', handler)
     return () => this.removeListener('onCompleted', handler)
   }
 
-  async onErrorOccured ({ extensionId } = {}, handler, filter = {}) {
+  /** @param {ExtensionInvoker} invoker */
+  async onErrorOccured ({ extensionId }, handler, filter = {}) {
     // TODO: Filter by URLs
     this.on('onErrorOccured', handler)
     return () => this.removeListener('onErrorOccured', handler)
   }
 
-  async onCreatedNavigationTarget ({ extensionId } = {}, handler, filter = {}) {
+  /** @param {ExtensionInvoker} invoker */
+  async onCreatedNavigationTarget ({ extensionId }, handler, filter = {}) {
     // TODO: Filter by URLs
     this.on('onCreatedNavigationTarget', handler)
     return () => this.removeListener('onCreatedNavigationTarget', handler)
@@ -147,7 +167,7 @@ class WebNavigation extends EventEmitter {
   async dispatchOnCommitted (webContents, event, { url, frameRoutingId: frameId }) {
     try {
       const tabId = webContents.id
-      const frame = await this.getFrame(null, { tabId, frameId })
+      const frame = await this.getFrame(undefined, { tabId, frameId })
       const timeStamp = Date.now()
       const details = { ...frame, url, tabId, timeStamp }
       this.emit('onCommitted', details)
@@ -159,7 +179,7 @@ class WebNavigation extends EventEmitter {
   async dispatchOnDOMContentLoaded (webContents, event, { frameRoutingId: frameId }) {
     try {
       const tabId = webContents.id
-      const frame = await this.getFrame(null, { tabId, frameId })
+      const frame = await this.getFrame(undefined, { tabId, frameId })
       const timeStamp = Date.now()
       const details = { ...frame, tabId, timeStamp }
       this.emit('onDOMContentLoaded', details)
@@ -171,7 +191,7 @@ class WebNavigation extends EventEmitter {
   async dispatchOnCompleted (webContents, event, { frameRoutingId: frameId }) {
     try {
       const tabId = webContents.id
-      const frame = await this.getFrame(null, { tabId, frameId })
+      const frame = await this.getFrame(undefined, { tabId, frameId })
       const timeStamp = Date.now()
       const details = { ...frame, tabId, timeStamp }
       this.emit('onCompleted', details)
@@ -183,7 +203,7 @@ class WebNavigation extends EventEmitter {
   async dispatchOnErrorOccured (webContents, event, { url, frameRoutingId: frameId }, { code, description }) {
     try {
       const tabId = webContents.id
-      const frame = await this.getFrame(null, { tabId, frameId })
+      const frame = await this.getFrame(undefined, { tabId, frameId })
       const timeStamp = Date.now()
       const error = `${code}: ${description}`
       const details = { ...frame, url, tabId, timeStamp, error }
@@ -317,6 +337,11 @@ class ContextMenus extends EventEmitter {
   }
 
   /* Invoked by extension APIs */
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.contextMenus._CreateCreateProperties} [createProperties]
+   * @returns {Promise<number | string>}
+   */
   async create ({ extensionId } = {}, createProperties = {}) {
     const {
       id,
@@ -343,19 +368,34 @@ class ContextMenus extends EventEmitter {
 
     this.items.get(extensionId).set(id, menuItem)
 
-    return id
+    return /** @type {number | string} */ (id)
   }
 
-  async remove ({ extensionId } = {}, menuItemId) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {number | string} menuItemId
+   * @returns {Promise<void>}
+   */
+  async remove ({ extensionId }, menuItemId) {
     if (!this.items.has(extensionId)) return
     this.items.get(extensionId).delete(menuItemId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @returns {Promise<void>}
+   */
   async removeAll ({ extensionId } = {}) {
     this.items.delete(extensionId)
   }
 
-  async update ({ extensionId } = {}, menuItemId, updateProperties) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {number | string} menuItemId
+   * @param {browser.contextMenus._UpdateUpdateProperties} updateProperties
+   * @returns {Promise<void>}
+   */
+  async update ({ extensionId }, menuItemId, updateProperties) {
     const {
       type,
       title,
@@ -387,12 +427,14 @@ class ContextMenus extends EventEmitter {
     extensionItems.set(menuItemId, { ...existing, ...finalUpdates })
   }
 
-  async onClicked ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  async onClicked ({ extensionId }, handler) {
     this.on(`${extensionId}-onClicked`, handler)
     return () => this.removeListener(`${extensionId}-onClicked`, handler)
   }
 
-  dispatchOnClicked ({ extensionId } = {}, onClickData, webContents) {
+  /** @param {ExtensionInvoker} invoker */
+  dispatchOnClicked ({ extensionId }, onClickData, webContents) {
     const tab = webContents ? webContentsToTab(webContents) : null
     this.emit(`${extensionId}-onClicked`, onClickData, tab)
   }
@@ -513,28 +555,58 @@ class BrowserActions extends EventEmitter {
     }
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<string>}
+   */
   async getTitle ({ extensionId } = {}, { tabId } = {}) {
     return this.getProperty(extensionId, 'title', tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {Partial<browser.browserAction._SetTitleDetails>} [details]
+   * @returns {Promise<void>}
+   */
   async setTitle ({ extensionId } = {}, { title, tabId } = {}) {
     return this.update(extensionId, 'title', title, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {Partial<browser.browserAction._SetIconDetails>} [details]
+   * @returns {Promise<void>}
+   */
   async setIcon ({ extensionId } = {}, { imageData, path, tabId } = {}) {
     const extensionURL = await this.getProperty(extensionId, 'extensionURL', tabId)
     const icon = actionIcon(extensionURL, path || imageData)
     return this.update(extensionId, 'icon', icon, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<string>}
+   */
   async getPopup ({ extensionId } = {}, { tabId } = {}) {
     return this.getProperty(extensionId, 'popup', tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {Partial<browser.browserAction._SetPopupDetails>} [details]
+   * @returns {Promise<void>}
+   */
   async setPopup ({ extensionId } = {}, { popup, tabId } = {}) {
     return this.update(extensionId, 'popup', popup, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction._OpenPopupOptions & { tabId?: number | undefined }} [options]
+   * @returns {Promise<void>}
+   */
   async openPopup ({ extensionId } = {}, { tabId } = {}) {
     const action = this.get(extensionId, tabId)
     const { popup, extensionURL } = action
@@ -546,43 +618,89 @@ class BrowserActions extends EventEmitter {
     })
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<string>}
+   */
   async getBadgeText ({ extensionId } = {}, { tabId } = {}) {
     return this.getProperty(extensionId, 'badge', tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {Partial<browser.browserAction._SetBadgeTextDetails>} [details]
+   * @returns {Promise<void>}
+   */
   async setBadgeText ({ extensionId } = {}, { text, tabId } = {}) {
     return this.update(extensionId, 'badge', text, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {Partial<browser.browserAction._SetBadgeBackgroundColorDetails>} [details]
+   * @returns {Promise<void>}
+   */
   async setBadgeBackgroundColor ({ extensionId } = {}, { color, tabId } = {}) {
     return this.update(extensionId, 'badgeBackground', color, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<browser.action.ColorArray>}
+   */
   async getBadgeBackgroundColor ({ extensionId } = {}, { tabId } = {}) {
     return this.getProperty(extensionId, 'badgeBackground', tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {Partial<browser.browserAction._SetBadgeTextColorDetails>} [details]
+   * @returns {Promise<any>}
+   */
   async setBadgeTextColor ({ extensionId } = {}, { color, tabId } = {}) {
     return this.update(extensionId, 'badgeColor', color, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<any>}
+   */
   async getBadgeTextColor ({ extensionId } = {}, { tabId } = {}) {
     return this.getProperty(extensionId, 'badgeColor', tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<void>}
+   */
   async disable ({ extensionId } = {}, { tabId } = {}) {
     return this.update(extensionId, 'enabled', false, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<void>}
+   */
   async enable ({ extensionId } = {}, { tabId } = {}) {
     return this.update(extensionId, 'enabled', true, tabId)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.browserAction.Details} [details]
+   * @returns {Promise<any>}
+   */
   async isEnabled ({ extensionId } = {}, { tabId } = {}) {
     return this.getProperty(extensionId, 'enabled', tabId)
   }
 
-  async onClicked ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  async onClicked ({ extensionId }, handler) {
     this.on(`${extensionId}-onClicked`, handler)
     return () => this.removeListener(`${extensionId}-onClicked`, handler)
   }
@@ -595,7 +713,8 @@ class BrowserActions extends EventEmitter {
     this.emit('change-tab', tabId, this.list(tabId))
   }
 
-  async dispatchOnClicked ({ extensionId } = {}, tabId) {
+  /** @param {ExtensionInvoker} invoker */
+  async dispatchOnClicked ({ extensionId }, tabId) {
     const tab = await this.tabs.get({ extensionId }, tabId)
     this.emit(`${extensionId}-onClicked`, tab)
   }
@@ -608,7 +727,13 @@ class Debugger extends EventEmitter {
     this.session = session
   }
 
-  async attach ({ extensionId } = {}, { tabId }, requiredVersion = '1.1') {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {browser.debugger.DebuggerTarget} target
+   * @param {string} [requiredVersion]
+   * @returns {Promise<void>}
+   */
+  async attach ({ extensionId }, { tabId }, requiredVersion = '1.1') {
     // This will throw if it's not a tracked tab
     const webContents = await this.tabs.getRaw(tabId)
 
@@ -632,13 +757,22 @@ class Debugger extends EventEmitter {
     webContents.debugger.once('detach', cleanup)
   }
 
-  async detach ({ extensionId } = {}, { tabId }) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {browser.debugger.DebuggerTarget} target
+   * @returns {Promise<void>}
+   */
+  async detach ({ extensionId }, { tabId }) {
     // This will throw if it's not a tracked tab
     const webContents = await this.tabs.getRaw(tabId)
 
     webContents.debugger.detach()
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @returns {Promise<browser.debugger.DebuggerTarget[]>}
+   */
   async getTargets ({ extensionId } = {}) {
     return [...this.tabs].map((webContents) => {
       const attached = webContents.debugger.isAttached()
@@ -652,7 +786,14 @@ class Debugger extends EventEmitter {
     })
   }
 
-  async sendCommand ({ extensionId } = {}, { tabId }, method, ...args) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {browser.debugger.DebuggerTarget} target
+   * @param {string} method
+   * @param {...any} args
+   * @returns {Promise<any>}
+   */
+  async sendCommand ({ extensionId }, { tabId }, method, ...args) {
     const webContents = await this.tabs.getRaw(tabId)
 
     const result = await webContents.debugger.sendCommand(method, ...args)
@@ -660,21 +801,25 @@ class Debugger extends EventEmitter {
     return result
   }
 
-  onDetach ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onDetach ({ extensionId }, handler) {
     this.on(`${extensionId}-onDetach`, handler)
     return () => this.removeListener(`${extensionId}-onDetach`, handler)
   }
 
-  onEvent ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onEvent ({ extensionId }, handler) {
     this.on(`${extensionId}-onEvent`, handler)
     return () => this.removeListener(`${extensionId}-onEvent`, handler)
   }
 
-  async dispatchOnDetach ({ extensionId } = {}, target, reason) {
+  /** @param {ExtensionInvoker} invoker */
+  async dispatchOnDetach ({ extensionId }, target, reason) {
     this.emit(`${extensionId}-onDetach`, target, reason)
   }
 
-  async dispatchOnEvent ({ extensionId } = {}, target, method, ...args) {
+  /** @param {ExtensionInvoker} invoker */
+  async dispatchOnEvent ({ extensionId }, target, method, ...args) {
     this.emit(`${extensionId}-onEvent`, target, method, ...args)
   }
 }
@@ -688,6 +833,9 @@ class Tabs extends EventEmitter {
   }
 
   /* Invoked by application */
+  /**
+   * @param {import('electron').WebContents} webContents
+   */
   async trackTab (webContents) {
     const tabId = webContents.id
     this.tabs.set(tabId, webContents)
@@ -712,12 +860,22 @@ class Tabs extends EventEmitter {
     this.dispatchOnCreated(webContents)
   }
 
+  /**
+   * @param {number} tabId
+   * @returns {Promise<import('electron').WebContents>}
+   */
   async getRaw (tabId) {
     if (!this.tabs.has(tabId)) throw new Error('Tab Not Found')
     return this.tabs.get(tabId)
   }
 
   /* Invoked by extension APIs */
+
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @param {browser.tabs._CreateCreateProperties} [options]
+   * @returns {Promise<ExtendedTab>}
+   */
   async create ({ extensionId } = {}, options = {}) {
     // TODO: check permissions for extension ID
     const webContents = await this.extensions.onCreateTab(options)
@@ -725,34 +883,54 @@ class Tabs extends EventEmitter {
     return webContentsToTab(webContents)
   }
 
-  async executeScript ({ extensionId } = {}, tabId, { code, allFrames = false, frameId, file } = {}) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {number} tabId
+   * @param {browser.extensionTypes.InjectDetails} [details]
+   * @returns {Promise<any>}
+   */
+  async executeScript ({ extensionId }, tabId, { code, allFrames = false, frameId, file } = {}) {
     if (file) throw new Error('File injection not supported')
     const webContents = await this.getRaw(tabId)
     if (allFrames && frameId) throw new Error('allFrames and frameId are mutually exclusive')
     if (allFrames) {
       return Promise.all(webContents.mainFrame.framesInSubtree.map((frame) => {
-        return frame.executeJavaScript(code)
+        return frame.executeJavaScript(/** @type {string} */ (code))
       }))
     } else if (frameId) {
       for (const frame of webContents.mainFrame.framesInSubtree) {
         if (frame.routingId !== frameId) continue
-        return frame.executeJavaScript(code)
+        return frame.executeJavaScript(/** @type {string} */ (code))
       }
     } else {
-      return webContents.mainFrame.executeJavaScript(code)
+      return webContents.mainFrame.executeJavaScript(/** @type {string} */ (code))
     }
   }
 
-  async get ({ extensionId } = {}, tabId) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {number} tabId
+   * @returns {Promise<ExtendedTab>}
+   */
+  async get ({ extensionId }, tabId) {
     const webContents = await this.getRaw(tabId)
     return webContentsToTab(webContents)
   }
 
+  /**
+   * @param {ExtensionInvoker} [invoker]
+   * @returns {Promise<ExtendedTab | undefined>}
+   */
   async getCurrent ({ extensionId, sender } = {}) {
-    return webContentsToTab(sender)
+    return webContentsToTab(/** @type {import('electron').WebContents} */ (sender))
   }
 
-  async query ({ extensionId } = {}, query) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {browser.tabs._QueryQueryInfo} query
+   * @returns {Promise<ExtendedTab[]>}
+   */
+  async query ({ extensionId }, query) {
     return [...this.tabs.values()].filter((webContents) => {
       const tab = webContentsToTab(webContents)
       if (tab.id === this.lastFocused) {
@@ -767,17 +945,29 @@ class Tabs extends EventEmitter {
     }).map(webContentsToTab)
   }
 
-  async remove ({ extensionId } = {}, tabIds) {
-    for (const tabId of [].concat(tabIds)) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {number | number[]} tabIds
+   * @returns {Promise<void>}
+   */
+  async remove ({ extensionId }, tabIds) {
+    for (const tabId of Array.isArray(tabIds) ? tabIds : [tabIds]) {
       if (!this.tabs.has(tabId)) continue
-      const webContents = this.tabs.getRaw(tabId)
-      webContents.destroy()
+      const webContents = await this.getRaw(tabId)
+      // destroy() is the reliable way to close, though deprecated on WebContents
+      const contents = /** @type {any} */ (webContents)
+      contents.destroy()
     }
   }
 
-  async reload ({ extensionId } = {}, tabId) {
+  /**
+   * @param {ExtensionInvoker} invoker
+   * @param {number} tabId
+   * @returns {Promise<void>}
+   */
+  async reload ({ extensionId }, tabId) {
     if (!this.tabs.has(tabId)) throw new Error('Not Found')
-    const webContents = this.tabs.getRaw(tabId)
+    const webContents = await this.getRaw(tabId)
     webContents.reload()
   }
 
@@ -785,30 +975,35 @@ class Tabs extends EventEmitter {
     return this.tabs.values()
   }
 
-  onActivated ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onActivated ({ extensionId }, handler) {
     this.on('onActivated', handler)
     return () => this.removeListener('onActivated', handler)
   }
 
-  onCreated ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onCreated ({ extensionId }, handler) {
     this.on('onCreated', handler)
     return () => this.removeListener('onCreated', handler)
   }
 
-  onRemoved ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onRemoved ({ extensionId }, handler) {
     this.on('onRemoved', handler)
     return () => this.removeListener('onRemoved', handler)
   }
 
-  onUpdated ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onUpdated ({ extensionId }, handler) {
     // TODO: Add support for filters
     this.on('onUpdated', handler)
-    return () => this.removeListener('onUpdated')
+    return () => this.removeListener('onUpdated', handler)
   }
 
-  onFocusChanged ({ extensionId } = {}, handler) {
+  /** @param {ExtensionInvoker} invoker */
+  onFocusChanged ({ extensionId }, handler) {
     this.on('onFocusChanged', handler)
-    return () => this.removeListener('onFocusChanged')
+    return () => this.removeListener('onFocusChanged', handler)
   }
 
   async dispatchOnActivated ({ id: tabId }) {
@@ -839,11 +1034,19 @@ class Tabs extends EventEmitter {
   }
 }
 
+/**
+ * @param {browser.tabs._CreateCreateProperties} options
+ * @returns {Promise<import('electron').WebContents>}
+ */
 async function DEFAULT_ON_CREATE_TAB (options) {
   throw new Error('Unable to create tabs, not implemented')
 }
 
 class ExtendedExtensions {
+  /**
+   * @param {import('electron').Session} session
+   * @param {{ onCreateTab?: (options: browser.tabs._CreateCreateProperties) => import('electron').WebContents | Promise<import('electron').WebContents>, preloadPath?: string }} [options]
+   */
   constructor (session, {
     onCreateTab = DEFAULT_ON_CREATE_TAB,
     preloadPath = PRELOAD_PATH
@@ -908,7 +1111,8 @@ class ExtendedExtensions {
 
     this.browserActions.unregisterExtension(id)
 
-    await this.session.unloadExtension(id)
+    // Electron's API is removeExtension (synchronous), there is no unloadExtension
+    this.session.removeExtension(id)
     this.extensions.delete(id)
   }
 
@@ -1011,7 +1215,7 @@ class ExtendedExtensions {
     ipcMain.handle(event, onInvoke)
 
     this.onDestroy.push(() => {
-      ipcMain.removeHandler(event, onInvoke)
+      ipcMain.removeHandler(event)
     })
   }
 
@@ -1025,6 +1229,10 @@ class ExtendedExtensions {
   }
 }
 
+/**
+ * @param {import('electron').WebContents} webContents
+ * @returns {ExtendedTab}
+ */
 function webContentsToTab (webContents) {
   const active = webContents.isFocused()
   const id = webContents.id
@@ -1047,6 +1255,7 @@ function actionIcon (extensionPath, iconMapOrPath) {
     return join(extensionPath, iconMapOrPath)
   } else if (type === 'object') {
     const imageKey = Object.keys(iconMapOrPath).sort().at(-1)
+    if (!imageKey) return ''
     const imagePath = iconMapOrPath[imageKey]
     return join(extensionPath, imagePath)
   }
