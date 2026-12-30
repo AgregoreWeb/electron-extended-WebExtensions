@@ -6,7 +6,7 @@ Extend the built-in functionality of Electron Web Extensions with additional fea
 Here's what you need to use in order to integrate this module
 
 ```JavaScript
-const { ExtendedExtensions } = require('electron-extended-WebExtensions')
+import { ExtendedExtensions } from 'electron-extended-WebExtensions'
 
 // Pass in an Electron `Session` object you wish to attach to.
 // If you're not sure, use the default one `session.defaultSession`
@@ -63,6 +63,38 @@ const action = {
 extensions.browserActions.click(extensionId, webContents.id)
 ```
 
+
+## Type checking
+
+The chrome API implementations are checked against the official
+[`@types/firefox-webext-browser`](https://www.npmjs.com/package/@types/firefox-webext-browser)
+definitions (the MV2 surface — `tabs`, `windows`, `browserAction`,
+`contextMenus`, and `webNavigation`, all of which Electron supports).
+
+How it works:
+
+- Each chrome-facing method in `index.js` is annotated with the official
+  option types (e.g. `browser.tabs._CreateCreateProperties`), so parameter
+  drift is caught at the implementation.
+- `webext.d.ts` defines a *surface* type per API: the official parameter
+  types with our IPC `ExtensionInvoker` prepended, plus return types
+  describing what we actually resolve with (usually a partial subset of
+  the spec'd types).
+- `webext-check.ts` asserts each implementation class is assignable to its
+  surface type at compile time. If a method signature drifts away from the
+  official types, `npm run lint` fails.
+
+Notes:
+
+- The checks live in a `.ts` file, not a `.d.ts`, because our base
+  `tsconfig` (`@tsconfig/node20`) sets `skipLibCheck: true`, which
+  silently disables all type checking inside declaration files.
+- Where our API intentionally diverges from the spec (partial `Tab`
+  objects, `openPopup` resolving `void`, `windows.create` taking
+  tab-create properties, etc.), the divergence is documented in
+  `webext.d.ts` rather than silently accepted.
+- `browser.debugger` is missing from the webext types, so a minimal
+  definition modeled on the Chrome MV2 debugger API lives in `webext.d.ts`.
 
 ## TODO
 
