@@ -1,14 +1,16 @@
-const {
-  session: Session,
+import {
+  session as Session,
   app,
   protocol,
   BrowserWindow,
   Menu
-} = require('electron')
-const { ExtendedExtensions } = require('./')
-const path = require('path')
+} from 'electron'
+import { ExtendedExtensions } from './index.js'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const EXTENSION_PATH = path.join(__dirname, 'example-extension')
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const EXTENSION_PATH = join(__dirname, 'example-extension')
 const PROTOCOL_SCHEME = 'example'
 const PROTOCOL_PRIVILEGES = {
   standard: true,

@@ -1,5 +1,5 @@
-const FUNCTION = 'function'
-const EVENT = 'event'
+export const FUNCTION = 'function'
+export const EVENT = 'event'
 const SETTING = 'setting'
 
 const spec = {
@@ -97,8 +97,4 @@ function makeEvent (type, name) {
   return `extended-webextensions-${type}.${name}`
 }
 
-/* Exports get removed when placed into preloads file */
-exports.FUNCTION = FUNCTION
-exports.EVENT = EVENT
-exports.spec = spec
-exports.makeEvent = makeEvent
+export { spec, makeEvent }

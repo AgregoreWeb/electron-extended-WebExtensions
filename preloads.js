@@ -105,7 +105,8 @@ function makeEvent (type, name) {
   return `extended-webextensions-${type}.${name}`
 }
 
-/* Exports get removed when placed into preloads file */
+{ spec, makeEvent }
+
 
 /*
 -----------------------------

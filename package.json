@@ -3,6 +3,7 @@
   "version": "0.0.11",
   "description": "Extend the built-in functionality of Electron Web Extensions with additional features commonly used by browsers.",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "node build.js",
@@ -31,6 +32,6 @@
   },
   "homepage": "https://github.com/AgregoreWeb/electron-extended-WebExtensions#readme",
   "devDependencies": {
-    "electron": "^18.2.0"
+    "electron": "^45.8.3"
   }
 }

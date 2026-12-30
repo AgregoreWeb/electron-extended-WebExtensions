@@ -1,27 +1,30 @@
-const EventEmtiter = require('events')
-const { join } = require('path')
+import EventEmitter from 'node:events'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const {
+import {
   ipcMain,
   MenuItem,
   app,
-  webContents: WebContents
-} = require('electron')
+  webContents as WebContents
+} from 'electron'
 
-const PRELOAD_PATH = join(__dirname, 'preloads.js')
-
-const {
+import {
   spec,
   FUNCTION,
   EVENT,
   makeEvent
-} = require('./apiSpecs')
+} from './apiSpecs.js'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+
+const PRELOAD_PATH = join(__dirname, 'preloads.js')
 
 const TAB_QUERY_PROPERTIES = ['url', 'active', 'status', 'title']
 
 const FORBIDDEN_PROTOCOLS = ['chrome-extension:', 'devtools:']
 
-class WebNavigation extends EventEmtiter {
+class WebNavigation extends EventEmitter {
   constructor ({ tabs }) {
     super()
     this.tabs = tabs
@@ -219,7 +222,7 @@ class WebNavigation extends EventEmtiter {
   }
 }
 
-class ContextMenus extends EventEmtiter {
+class ContextMenus extends EventEmitter {
   constructor ({ tabs }) {
     super()
     this.tabs = tabs
@@ -395,7 +398,7 @@ class ContextMenus extends EventEmtiter {
   }
 }
 
-class BrowserActions extends EventEmtiter {
+class BrowserActions extends EventEmitter {
   constructor ({ tabs }) {
     super()
     this.tabs = tabs
@@ -598,7 +601,7 @@ class BrowserActions extends EventEmtiter {
   }
 }
 
-class Debugger extends EventEmtiter {
+class Debugger extends EventEmitter {
   constructor ({ tabs, session }) {
     super()
     this.tabs = tabs
@@ -676,7 +679,7 @@ class Debugger extends EventEmtiter {
   }
 }
 
-class Tabs extends EventEmtiter {
+class Tabs extends EventEmitter {
   constructor (extensions) {
     super()
     this.tabs = new Map()
@@ -1050,7 +1053,7 @@ function actionIcon (extensionPath, iconMapOrPath) {
   return ''
 }
 
-module.exports = {
+export {
   ExtendedExtensions,
   Tabs
 }

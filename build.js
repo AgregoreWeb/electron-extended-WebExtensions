@@ -5,22 +5,31 @@
   content into the raw preloads content
 */
 
-const fs = require('fs')
-const path = require('path')
+import fs from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const preloadsRawFile = path.join(__dirname, 'preloads-raw.js')
+const __dirname = dirname(fileURLToPath(import.meta.url))
+
+const preloadsRawFile = join(__dirname, 'preloads-raw.js')
 const preloadsRaw = fs.readFileSync(preloadsRawFile, 'utf8')
 
-const specFile = path.join(__dirname, 'apiSpecs.js')
+const specFile = join(__dirname, 'apiSpecs.js')
 const specRaw = fs.readFileSync(specFile, 'utf8')
 
-const exportsPattern = /exports\..*/g
-const processedSpec = specRaw.replace(exportsPattern, '')
+/*
+  Preloads must stay CommonJS: sandboxed renderer processes
+  can't use ESM imports in preload scripts.
+  Strip the ESM export keywords from the injected spec content.
+*/
+const processedSpec = specRaw
+  .replace(/^export /gm, '')
+  .replace(/^export \{[\s\S]*?\}\n/gm, '')
 
 // Update this if new exports get added to the file
 const injectionPoint = 'const { FUNCTION, EVENT, SETTING, makeEvent, spec } = require(\'./apiSpecs\')'
 const preloadsFinal = preloadsRaw.replace(injectionPoint, processedSpec)
 
-const preloadsFile = path.join(__dirname, 'preloads.js')
+const preloadsFile = join(__dirname, 'preloads.js')
 
 fs.writeFileSync(preloadsFile, preloadsFinal)
