@@ -1,6 +1,6 @@
 {
   "name": "electron-extended-webextensions",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Extend the built-in functionality of Electron Web Extensions with additional features commonly used by browsers.",
   "main": "index.js",
   "type": "module",
