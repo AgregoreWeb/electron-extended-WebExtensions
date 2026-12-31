@@ -1063,8 +1063,7 @@ class ExtendedExtensions {
 
     this.onCreateTab = onCreateTab
 
-    const preloads = session.getPreloads()
-    session.setPreloads([...preloads, preloadPath])
+    session.registerPreloadScript({ filePath: preloadPath, type: 'frame' })
 
     this.tabs = new Tabs(this)
     this.debugger = new Debugger(this)
@@ -1091,7 +1090,7 @@ class ExtendedExtensions {
   }
 
   async loadExtension (extensionPath) {
-    const extension = await this.session.loadExtension(extensionPath)
+    const extension = await this.session.extensions.loadExtension(extensionPath)
     const { id } = extension
 
     this.extensions.set(id, extension)
