@@ -143,6 +143,20 @@ async function run () {
   if (isContextIsolated) {
     contextBridge.exposeInMainWorld(API_NAME, rawAPI)
   }
+
+  // Electron 45+ predefines `window.browser` in extension pages with only the
+  // native API surface (no webNavigation, etc.). Extensions typically do
+  // `if (!window.browser) window.browser = window.chrome` and then use
+  // `browser.webNavigation`. Because window.browser is already defined, that
+  // fallback never runs and the extension never sees the APIs we inject onto
+  // `chrome`. Point window.browser at the extended chrome object so `browser.*`
+  // resolves to the same extended APIs — this is exactly what the extension's
+  // own fallback did on older Electron, where window.browser was undefined.
+  await webFrame.executeJavaScript(`
+    if (window.browser && window.browser !== window.chrome) {
+      window.browser = window.chrome
+    }
+  `)
 }
 
 function ensureExists (type, chrome) {

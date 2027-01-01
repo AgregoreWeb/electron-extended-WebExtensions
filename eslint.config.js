@@ -12,8 +12,10 @@ export default tseslint.config(
   {
     ignores: [
       // Generated build artifact: kept as CommonJS because sandboxed
-      // renderer preloads can't use ESM imports.
-      'preloads.js',
+      // renderer preloads can't use ESM imports. The .cjs extension is
+      // required so Electron 45+ doesn't resolve it as ESM via the
+      // package's "type": "module".
+      'preloads.cjs',
       'node_modules/**'
     ]
   },

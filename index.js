@@ -18,7 +18,7 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-const PRELOAD_PATH = join(__dirname, 'preloads.js')
+const PRELOAD_PATH = join(__dirname, 'preloads.cjs')
 
 const TAB_QUERY_PROPERTIES = ['url', 'active', 'status', 'title']
 

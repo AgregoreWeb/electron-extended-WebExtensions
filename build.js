@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /*
-  Builds the preloads.js file by injecting the apiSpecs
+  Builds the preloads.cjs file by injecting the apiSpecs
   content into the raw preloads content
 */
 
@@ -30,6 +30,10 @@ const processedSpec = specRaw
 const injectionPoint = 'const { FUNCTION, EVENT, SETTING, makeEvent, spec } = require(\'./apiSpecs\')'
 const preloadsFinal = preloadsRaw.replace(injectionPoint, processedSpec)
 
-const preloadsFile = join(__dirname, 'preloads.js')
+// Emit as .cjs: this package is "type": "module", and Electron 45+ resolves
+// preload scripts as ESM based on the nearest package.json, which breaks the
+// `require('electron')` at the top of the preload. The .cjs extension forces
+// CommonJS resolution regardless of the package type.
+const preloadsFile = join(__dirname, 'preloads.cjs')
 
 fs.writeFileSync(preloadsFile, preloadsFinal)

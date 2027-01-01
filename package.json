@@ -11,7 +11,7 @@
     "example": "npm run build && electron example.js"
   },
   "files": [
-    "preloads.js",
+    "preloads.cjs",
     "index.js",
     "apiSpecs.js",
     "README.md"
