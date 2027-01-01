@@ -2,6 +2,8 @@ import EventEmitter from 'node:events'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { actionIcon } from './action-icon.js'
+
 import {
   ipcMain,
   MenuItem,
@@ -1246,19 +1248,6 @@ function webContentsToTab (webContents) {
     title,
     url
   }
-}
-
-function actionIcon (extensionPath, iconMapOrPath) {
-  const type = typeof iconMapOrPath
-  if (type === 'string') {
-    return join(extensionPath, iconMapOrPath)
-  } else if (type === 'object') {
-    const imageKey = Object.keys(iconMapOrPath).sort().at(-1)
-    if (!imageKey) return ''
-    const imagePath = iconMapOrPath[imageKey]
-    return join(extensionPath, imagePath)
-  }
-  return ''
 }
 
 export {

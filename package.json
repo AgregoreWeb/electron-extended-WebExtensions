@@ -5,7 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test \"test/unit/*.test.js\"",
+    "test:electron": "xvfb-run --auto-servernum electron --no-sandbox test/electron/set-icon.electron.js",
     "build": "node build.js",
     "lint": "eslint --fix && tsc --noEmit",
     "example": "npm run build && electron example.js"

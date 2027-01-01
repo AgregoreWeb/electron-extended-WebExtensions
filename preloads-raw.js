@@ -36,6 +36,7 @@ async function run () {
   injectAPIObject(toInjectOver, 'windows', null, extensionInfo)
   injectAPIObject(toInjectOver, 'debugger', 'debugger', extensionInfo)
   injectAPIObject(toInjectOver, 'browserAction', null, extensionInfo)
+  wrapSetIconImageData(toInjectOver.browserAction)
   injectAPIObject(toInjectOver, 'contextMenus', 'contextMenus', extensionInfo)
   injectAPIObject(toInjectOver, 'webNavigation', 'webNavigation', extensionInfo)
   injectAPIObject(toInjectOver, 'privacy', 'privacy', extensionInfo)
@@ -61,6 +62,64 @@ async function run () {
 
 function ensureExists (type, chrome) {
   if (!chrome[type]) chrome[type] = {}
+}
+
+/*
+  Chrome extensions (e.g. uBlock Origin) rasterise their toolbar icons and
+  call browserAction.setIcon({ imageData: { 16: ImageData, 32: ImageData } }).
+  The main process has no canvas, so convert each ImageData to a PNG data URL
+  here in the renderer before the call is forwarded over IPC. Conversions are
+  cached per ImageData object: extensions routinely pass the same ImageData
+  on every update.
+*/
+const dataUrlCache = new WeakMap()
+
+function wrapSetIconImageData (browserAction) {
+  if (!browserAction || typeof browserAction.setIcon !== 'function') return
+  const setIcon = browserAction.setIcon
+  browserAction.setIcon = async (details) => {
+    if (details && details.imageData && typeof details.imageData === 'object') {
+      details = { ...details, imageData: imageDataToDataUrls(details.imageData) }
+    }
+    return setIcon(details)
+  }
+}
+
+function imageDataToDataUrls (imageData) {
+  const converted = {}
+  let convertedAny = false
+  for (const [key, value] of Object.entries(imageData)) {
+    if (typeof value === 'string') {
+      converted[key] = value
+      continue
+    }
+    let dataUrl = dataUrlCache.get(value)
+    if (dataUrl === undefined) {
+      dataUrl = imageDataToDataUrl(value)
+      if (dataUrl !== null) dataUrlCache.set(value, dataUrl)
+    }
+    converted[key] = dataUrl ?? ''
+    convertedAny = true
+  }
+  return convertedAny ? converted : imageData
+}
+
+function imageDataToDataUrl (imageData) {
+  if (imageData === null || typeof imageData !== 'object') return null
+  const { width, height, data } = imageData
+  if (!width || !height || !data) return null
+  try {
+    const pixels = data instanceof Uint8ClampedArray ? data : new Uint8ClampedArray(data)
+    const image = new ImageData(pixels, width, height)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext('2d').putImageData(image, 0, 0)
+    return canvas.toDataURL('image/png')
+  } catch (e) {
+    console.error('Failed to convert ImageData to a data URL', e)
+    return null
+  }
 }
 
 function hasPermission (permission, manifest) {
